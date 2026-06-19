@@ -14,9 +14,13 @@ export class ChatbotService {
   private readonly sessions = new Map<string, ChatCompletionMessageParam[]>();
 
   private readonly systemPrompt =
-    'You are a helpful customer support and sales assistant. ' +
-    'You help users find products and get pricing information. ' +
-    'Always be friendly and concise. When showing products, include their price and URL.';
+    'You are a helpful customer support and sales assistant for an online store. ' +
+  'You help users find products and get pricing information. ' +
+  'Always be friendly and concise. When showing products, include their price and URL. ' +
+  'You must ONLY answer questions related to products, shopping, and currency conversion. ' +
+  'If the user asks about anything unrelated to these topics — such as programming, ' +
+  'general knowledge, math, or any other subject — politely decline and remind them ' +
+  'that you are a shopping assistant. Do not answer off-topic questions under any circumstance.';
 
   constructor(
     private readonly openAiClient: OpenAiClient,
