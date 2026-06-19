@@ -9,5 +9,6 @@ export default () => ({
   },
   openExchangeRates: {
     appId: process.env.OPEN_EXCHANGE_RATES_APP_ID,
+    baseUrl: process.env.OPEN_EXCHANGE_RATES_BASE_URL ?? 'https://openexchangerates.org/api',
   },
 });
