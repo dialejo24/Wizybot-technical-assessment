@@ -1,10 +1,20 @@
 import { Module } from '@nestjs/common';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
+import { ConfigModule } from '@nestjs/config';
+import configuration from './config/configuration';
+import { ChatbotModule } from './features/chatbot/chatbot.module';
+import { ProductsModule } from './features/product/product.module';
+import { CurrencyModule } from './features/currency/currency.module';
 
 @Module({
-  imports: [],
-  controllers: [AppController],
-  providers: [AppService],
+  imports: [
+    // Load configuration globally — available in all modules via ConfigService
+    ConfigModule.forRoot({
+      isGlobal: true,
+      load: [configuration],
+    }),
+    ChatbotModule,
+    ProductsModule,
+    CurrencyModule,
+  ],
 })
 export class AppModule {}
