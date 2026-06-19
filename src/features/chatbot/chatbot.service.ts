@@ -3,12 +3,16 @@ import { OpenAiClient } from '../../core/openai/openai.client';
 import { ToolExecutorService } from './tools/tool-executor.service';
 import { CHATBOT_TOOLS } from './tools/tool-definition';
 import { ChatCompletionMessageParam } from 'openai/resources';
+import { randomUUID } from 'crypto';
+import { ChatResponseDto } from './dto/chat-response.dto';
 
 @Injectable()
 export class ChatbotService {
   private readonly logger = new Logger(ChatbotService.name);
 
-  // System prompt that defines the chatbot's personality and behavior
+  // In-memory session store: sessionId → conversation history
+  private readonly sessions = new Map<string, ChatCompletionMessageParam[]>();
+
   private readonly systemPrompt =
     'You are a helpful customer support and sales assistant. ' +
     'You help users find products and get pricing information. ' +
@@ -20,65 +24,103 @@ export class ChatbotService {
   ) {}
 
   /**
-   * Processes a user message through the OpenAI Function Calling pipeline:
-   *
-   * Step 1 — First call: OpenAI receives the user message and available tools,
-   *           and decides which tool to use and with what arguments.
-   * Step 2 — Tool execution: the requested tool runs locally and returns a result.
-   * Step 3 — Second call: OpenAI receives the tool result and generates
-   *           a final natural language response for the user.
-   *
+   * Processes a user message maintaining conversation history per session.
+   * If no sessionId is provided, a new session is created.
    * @param userMessage - The raw user enquiry
-   * @returns The final natural language response
+   * @param sessionId - Optional session ID for conversation continuity
+   * @returns The chatbot response and the sessionId to use in the next request
    */
-  async processMessage(userMessage: string): Promise<string> {
-    this.logger.log(`Processing message: "${userMessage}"`);
+  async processMessage(
+    userMessage: string,
+    sessionId?: string,
+  ): Promise<ChatResponseDto> {
+    // Resolve session: use existing or create a new one
+    const resolvedSessionId = sessionId ?? randomUUID();
+    const history = this.getOrCreateSession(resolvedSessionId);
 
-    // Build initial conversation with system context and user message
+    this.logger.log(
+      `Session: "${resolvedSessionId}" | Message: "${userMessage}"`,
+    );
+
+    // Append the new user message to the session history
+    history.push({ role: 'user', content: userMessage });
+
+    // Build the full message list: system prompt + conversation history
     const messages: ChatCompletionMessageParam[] = [
       { role: 'system', content: this.systemPrompt },
-      { role: 'user', content: userMessage },
+      ...history,
     ];
 
-    // STEP 1: First call to OpenAI
+    // ── STEP 1: First call to OpenAI ──────────────────────────────────────
     const firstResponse = await this.openAiClient.chat(messages, CHATBOT_TOOLS);
 
     // If OpenAI didn't request a tool, return its response directly
     if (!firstResponse.tool_calls || firstResponse.tool_calls.length === 0) {
       this.logger.log('No tool call requested — returning direct response');
-      return firstResponse.content ?? 'Sorry, I could not process your request.';
+      const content = firstResponse.content ?? 'Sorry, I could not process your request.';
+
+      // Save assistant response to history
+      history.push({ role: 'assistant', content });
+
+      return { response: content, sessionId: resolvedSessionId };
     }
 
-    // STEP 2: Execute the tool OpenAI requested
-    const toolCall = firstResponse.tool_calls[0] as {
-        id: string;
-        function: {
-            name: string;
-            arguments: string;
-        };
-    };
+    // ── STEP 2: Execute the tool OpenAI requested ─────────────────────────
+    const toolCall = firstResponse.tool_calls.find(
+      (tc) => tc.type === 'function',
+    );
+
+    if (!toolCall) {
+      return {
+        response: 'Sorry, I could not process your request.',
+        sessionId: resolvedSessionId,
+      };
+    }
+
     const toolArgs = JSON.parse(toolCall.function.arguments);
     const toolResult = await this.toolExecutorService.execute(
       toolCall.function.name,
       toolArgs,
     );
 
-    // STEP 3: Second call to OpenAI with the tool result
+    // ── STEP 3: Second call to OpenAI with the tool result ────────────────
     const finalResponse = await this.openAiClient.chat(
       [
         ...messages,
-        firstResponse,                          // assistant message with tool_call
+        firstResponse,
         {
           role: 'tool',
           tool_call_id: toolCall.id,
-          content: toolResult,                  // result of the tool execution
+          content: toolResult,
         },
       ],
       CHATBOT_TOOLS,
     );
 
-    this.logger.log('Final response generated successfully');
+    const content =
+      finalResponse.content ?? 'Sorry, I could not generate a response.';
 
-    return finalResponse.content ?? 'Sorry, I could not generate a response.';
+    // Save the full exchange to history: assistant tool call + tool result + final response
+    history.push(firstResponse);
+    history.push({ role: 'tool', tool_call_id: toolCall.id, content: toolResult });
+    history.push({ role: 'assistant', content });
+
+    this.logger.log(`Final response generated for session: "${resolvedSessionId}"`);
+
+    return { response: content, sessionId: resolvedSessionId };
+  }
+
+  /**
+   * Returns the existing session history or creates a new empty one.
+   * @param sessionId - The session identifier
+   */
+  private getOrCreateSession(
+    sessionId: string,
+  ): ChatCompletionMessageParam[] {
+    if (!this.sessions.has(sessionId)) {
+      this.logger.log(`Creating new session: "${sessionId}"`);
+      this.sessions.set(sessionId, []);
+    }
+    return this.sessions.get(sessionId)!;
   }
 }

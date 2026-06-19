@@ -22,7 +22,7 @@ export class ChatbotController {
   })
   @ApiResponse({ status: 400, description: 'Invalid request body' })
   async sendMessage(@Body() dto: ChatRequestDto): Promise<ChatResponseDto> {
-    const response = await this.chatbotService.processMessage(dto.message);
-    return { response };
+    const response = await this.chatbotService.processMessage(dto.message, dto.sessionId);
+    return  response;
   }
 }

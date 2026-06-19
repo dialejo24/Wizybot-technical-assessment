@@ -6,4 +6,11 @@ export class ChatResponseDto {
     example: 'Here are some phones I found for you...',
   })
   response: string;
+
+  @ApiProperty({
+    description:
+      'Session ID to use in subsequent requests to maintain conversation history.',
+    example: 'abc123',
+  })
+  sessionId: string;
 }

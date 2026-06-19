@@ -1,5 +1,5 @@
-import { IsString, IsNotEmpty } from 'class-validator';
-import { ApiProperty } from '@nestjs/swagger';
+import { IsString, IsNotEmpty, IsOptional } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class ChatRequestDto {
   @ApiProperty({
@@ -9,4 +9,14 @@ export class ChatRequestDto {
   @IsString()
   @IsNotEmpty()
   message: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Session ID to maintain conversation history. ' +
+      'If not provided, a new session will be created.',
+    example: 'abc123',
+  })
+  @IsString()
+  @IsOptional()
+  sessionId?: string;
 }
