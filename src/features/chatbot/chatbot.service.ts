@@ -51,7 +51,7 @@ export class ChatbotService {
       ...history,
     ];
 
-    // ── STEP 1: First call to OpenAI ──────────────────────────────────────
+    // ── STEP 1: First call to OpenAI
     const firstResponse = await this.openAiClient.chat(messages, CHATBOT_TOOLS);
 
     // If OpenAI didn't request a tool, return its response directly
@@ -65,7 +65,7 @@ export class ChatbotService {
       return { response: content, sessionId: resolvedSessionId };
     }
 
-    // ── STEP 2: Execute the tool OpenAI requested ─────────────────────────
+    // ── STEP 2: Execute the tool OpenAI requested
     const toolCall = firstResponse.tool_calls.find(
       (tc) => tc.type === 'function',
     );
@@ -83,7 +83,7 @@ export class ChatbotService {
       toolArgs,
     );
 
-    // ── STEP 3: Second call to OpenAI with the tool result ────────────────
+    // ── STEP 3: Second call to OpenAI with the tool result
     const finalResponse = await this.openAiClient.chat(
       [
         ...messages,
