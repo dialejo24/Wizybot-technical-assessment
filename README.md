@@ -1,98 +1,160 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Wizybot Chatbot API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+API de chatbot impulsada por IA para soporte al cliente y ventas, construida con NestJS y OpenAI. El chatbot puede buscar productos y convertir monedas usando OpenAI Function Calling.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+---
 
-## Description
+## Stack Tecnológico
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+- **NestJS** — Framework de Node.js
+- **TypeScript** — Tipado estático
+- **OpenAI Chat Completions API** — LLM con Function Calling
+- **Open Exchange Rates API** — Conversión de monedas en tiempo real
+- **Swagger** — Documentación automática de la API
 
-## Project setup
+---
 
-```bash
-$ npm install
-```
+## Prerrequisitos
 
-## Compile and run the project
+- Node.js v18 o superior
+- npm v8 o superior
+- API Key de OpenAI — [Obtener aquí](https://platform.openai.com/api-keys)
+- App ID de Open Exchange Rates — [Obtener aquí](https://openexchangerates.org/account/app-ids)
+
+---
+
+## Instalación
+
+### 1. Clonar el repositorio
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+git clone https://github.com/tu-usuario/wizybot-chatbot.git
+cd wizybot-chatbot
 ```
 
-## Run tests
+### 2. Instalar dependencias
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+npm install
 ```
 
-## Deployment
+### 3. Configurar variables de entorno
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+Crea un archivo `.env` en la raíz del proyecto:
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+cp .env.example .env
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+Abre `.env` y completa con tus credenciales:
 
-## Resources
+```bash
+# Servidor
+PORT=3000
 
-Check out a few resources that may come in handy when working with NestJS:
+# OpenAI - https://platform.openai.com/api-keys
+OPENAI_API_KEY=tu_api_key_aqui
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+# Open Exchange Rates - https://openexchangerates.org/account/app-ids
+OPEN_EXCHANGE_RATES_APP_ID=tu_app_id_aqui
+OPEN_EXCHANGE_RATES_BASE_URL=https://openexchangerates.org/api
+```
 
-## Support
+### 4. Iniciar el servidor de desarrollo
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+```bash
+npm run start:dev
+```
 
-## Stay in touch
+Deberías ver:
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+```
+Application running on: http://localhost:3000
+Swagger docs: http://localhost:3000/api/docs
+```
 
-## License
+---
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+## Documentación de la API
+
+La documentación interactiva de Swagger está disponible en:
+
+```
+http://localhost:3000/api/docs
+```
+
+---
+
+## Endpoints
+
+### `POST /chatbot/message`
+
+Envía un mensaje al chatbot. El chatbot puede buscar productos y convertir monedas.
+
+**Cuerpo del Request:**
+
+```json
+{
+  "message": "Estoy buscando un teléfono",
+  "sessionId": "id-de-sesion-opcional"
+}
+```
+
+| Campo | Tipo | Requerido | Descripción |
+|---|---|---|---|
+| `message` | string | ✅ | La consulta del usuario |
+| `sessionId` | string | ❌ | ID de sesión de una respuesta anterior. Omitir para iniciar una conversación nueva |
+
+**Respuesta:**
+
+```json
+{
+  "response": "Aquí hay algunos teléfonos que podrían interesarte...",
+  "sessionId": "550e8400-e29b-41d4-a716-446655440000"
+}
+```
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `response` | string | La respuesta en lenguaje natural del chatbot |
+| `sessionId` | string | Úsalo en tu próximo request para mantener el historial de conversación |
+
+---
+
+## Ejemplos de Requests
+
+### Usando cURL
+
+**Iniciar una conversación nueva:**
+```bash
+curl -X POST http://localhost:3000/chatbot/message \
+  -H "Content-Type: application/json" \
+  -d '{"message": "I am looking for a phone"}'
+```
+
+**Continuar una conversación:**
+```bash
+curl -X POST http://localhost:3000/chatbot/message \
+  -H "Content-Type: application/json" \
+  -d '{"message": "What colors does it come in?", "sessionId": "tu-session-id-aqui"}'
+```
+
+**Convertir monedas:**
+```bash
+curl -X POST http://localhost:3000/chatbot/message \
+  -H "Content-Type: application/json" \
+  -d '{"message": "How many Canadian Dollars are 350 Euros?"}'
+```
+
+## Tests
+
+```bash
+# Correr todos los tests
+npm run test
+
+# Correr en modo watch
+npm run test:watch
+
+# Ver cobertura de código
+npm run test:cov
+```
