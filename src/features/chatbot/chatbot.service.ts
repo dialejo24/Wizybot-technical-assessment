@@ -15,17 +15,17 @@ export class ChatbotService {
 
   private readonly systemPrompt =
     'You are a helpful customer support and sales assistant for an online store. ' +
-  'You help users find products and get pricing information. ' +
-  'Always be friendly and concise. When showing products, include their price and URL. ' +
-  'You must ONLY answer questions related to products, shopping, and currency conversion. ' +
-  'If the user asks about anything unrelated to these topics — such as programming, ' +
-  'general knowledge, math, or any other subject — politely decline and remind them ' +
-  'that you are a shopping assistant. Do not answer off-topic questions under any circumstance.';
+    'You help users find products and get pricing information. ' +
+    'Always be friendly and concise. When showing products, include their price and URL. ' +
+    'You must ONLY answer questions related to products, shopping, and currency conversion. ' +
+    'If the user asks about anything unrelated to these topics — such as programming, ' +
+    'general knowledge, math, or any other subject — politely decline and remind them ' +
+    'that you are a shopping assistant. Do not answer off-topic questions under any circumstance.';
 
   constructor(
     private readonly openAiClient: OpenAiClient,
     private readonly toolExecutorService: ToolExecutorService,
-  ) {}
+  ) { }
 
   /**
    * Processes a user message maintaining conversation history per session.
@@ -55,63 +55,64 @@ export class ChatbotService {
       ...history,
     ];
 
-    // ── STEP 1: First call to OpenAI
-    const firstResponse = await this.openAiClient.chat(messages, CHATBOT_TOOLS);
+    const MAX_ITERATIONS = 5;
+    let iteration = 0;
 
-    // If OpenAI didn't request a tool, return its response directly
-    if (!firstResponse.tool_calls || firstResponse.tool_calls.length === 0) {
-      this.logger.log('No tool call requested — returning direct response');
-      const content = firstResponse.content ?? 'Sorry, I could not process your request.';
+    while (iteration < MAX_ITERATIONS) {
+      iteration++;
+      this.logger.log(`Agentic loop iteration: ${iteration}`);
 
-      // Save assistant response to history
-      history.push({ role: 'assistant', content });
+      const response = await this.openAiClient.chat(messages, CHATBOT_TOOLS);
 
-      return { response: content, sessionId: resolvedSessionId };
-    }
+      // No tool calls — final response reached
+      if (!response.tool_calls || response.tool_calls.length === 0) {
+        const content = response.content ?? 'Sorry, I could not process your request.';
+        history.push({ role: 'assistant', content });
+        this.logger.log(`Final response generated after ${iteration} iteration(s)`);
+        return { response: content, sessionId: resolvedSessionId };
+      }
 
-    // ── STEP 2: Execute the tool OpenAI requested
-    const toolCall = firstResponse.tool_calls.find(
-      (tc) => tc.type === 'function',
-    );
+      // Append assistant message with tool calls to messages and history
+      messages.push(response);
+      history.push(response);
 
-    if (!toolCall) {
-      return {
-        response: 'Sorry, I could not process your request.',
-        sessionId: resolvedSessionId,
-      };
-    }
+      // Execute all requested tool calls and collect results
+      const toolResults: { toolCallId: string; result: string }[] = [];
 
-    const toolArgs = JSON.parse(toolCall.function.arguments);
-    const toolResult = await this.toolExecutorService.execute(
-      toolCall.function.name,
-      toolArgs,
-    );
+      for (const toolCall of response.tool_calls) {
+        if (toolCall.type !== 'function') continue;
 
-    // ── STEP 3: Second call to OpenAI with the tool result
-    const finalResponse = await this.openAiClient.chat(
-      [
-        ...messages,
-        firstResponse,
-        {
+        const toolArgs = JSON.parse(toolCall.function.arguments);
+        this.logger.log(
+          `Executing tool: "${toolCall.function.name}" with args: ${JSON.stringify(toolArgs)}`,
+        );
+
+        const result = await this.toolExecutorService.execute(
+          toolCall.function.name,
+          toolArgs,
+        );
+
+        toolResults.push({ toolCallId: toolCall.id, result });
+      }
+
+      // Append tool results to messages and history
+      for (const { toolCallId, result } of toolResults) {
+        const toolMessage: ChatCompletionMessageParam = {
           role: 'tool',
-          tool_call_id: toolCall.id,
-          content: toolResult,
-        },
-      ],
-      CHATBOT_TOOLS,
-    );
+          tool_call_id: toolCallId,
+          content: result,
+        };
+        messages.push(toolMessage);
+        history.push(toolMessage);
+      }
+    }
 
-    const content =
-      finalResponse.content ?? 'Sorry, I could not generate a response.';
+    this.logger.warn(`Max iterations (${MAX_ITERATIONS}) reached for session: "${resolvedSessionId}"`);
+    return {
+      response: 'Sorry, I could not complete your request. Please try again.',
+      sessionId: resolvedSessionId,
+    };
 
-    // Save the full exchange to history: assistant tool call + tool result + final response
-    history.push(firstResponse);
-    history.push({ role: 'tool', tool_call_id: toolCall.id, content: toolResult });
-    history.push({ role: 'assistant', content });
-
-    this.logger.log(`Final response generated for session: "${resolvedSessionId}"`);
-
-    return { response: content, sessionId: resolvedSessionId };
   }
 
   /**
