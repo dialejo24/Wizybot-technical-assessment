@@ -11,6 +11,7 @@ export interface ProductRecord {
   price: string;
   variants: string;
   createDate: string;
+  [key: string]: string;
 }
 
 /**

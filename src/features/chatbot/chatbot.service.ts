@@ -50,7 +50,13 @@ export class ChatbotService {
     }
 
     // STEP 2: Execute the tool OpenAI requested
-    const toolCall = firstResponse.tool_calls[0];
+    const toolCall = firstResponse.tool_calls[0] as {
+        id: string;
+        function: {
+            name: string;
+            arguments: string;
+        };
+    };
     const toolArgs = JSON.parse(toolCall.function.arguments);
     const toolResult = await this.toolExecutorService.execute(
       toolCall.function.name,

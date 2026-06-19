@@ -11,6 +11,7 @@ import { CurrencyModule } from './features/currency/currency.module';
     ConfigModule.forRoot({
       isGlobal: true,
       load: [configuration],
+      envFilePath: '.env',
     }),
     ChatbotModule,
     ProductsModule,
